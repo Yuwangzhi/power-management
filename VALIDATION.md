@@ -1,5 +1,25 @@
 # 验证记录
 
+## 2.0.0 — 2026-12-12（Asia/Shanghai）
+
+环境：Apple Silicon Mac，macOS 26.6，Apple Swift 6.4。
+
+- `./test.sh` 全量通过：
+  - 所有 `.sh` 脚本 `zsh -n` 语法校验与 `plutil -lint` 通过。
+  - `PowerCoreTests` 通过：正常/防睡眠/部分异常/不可用判定、桌面 Mac（无电池）、充电/放电/`finishing charge`/`AC attached; not charging` 电池状态与剩余时长、阻止睡眠进程提取、具体不一致项诊断、免密助手状态与非 root/可写权限拦截、路径与 AppleScript 转义。
+  - `Tests/test_power_scripts.py` 沙箱隔离测试通过：开启/关闭、重复开启零多余 `pmset` 与屏保写入、配置漂移修正、桌面 Mac 开启与旧版恢复、启动失败回滚、免密助手 `setup-passwordless.sh` 的 `visudo` 校验失败中止、非法用户名/系统账号拒绝、`install-and-enable`、`check`/`enable`/`disable`/`uninstall-helper` 清理及非法动作拦截。
+  - 四个特权入口（`install.sh`、`restore-default-sleep.sh`、`setup-passwordless.sh`、`power-management-helper.sh`）的非 root 权限守卫测试通过。
+- `./build.sh --universal --install` 与 `./package.sh` 通过：
+  - 本机 `/Applications/Power Management.app` 已更新至 2.0.0（旧版 1.1.0 已自动备份 ZIP 至 `~/Library/Application Support/Power Management/Backups/`）。
+  - `codesign --verify --strict` 通过，`lipo -archs` 为 `x86_64 arm64`。
+  - 已安装可执行文件与发布构建 SHA-256 一致：`6e5c58c84af2efb40c99190b6f0d890a13811fd554f14a27354ae97bff276107`。
+  - `dist/Power-Management-2.0.0-universal.zip` 与 `dist/SHA256SUMS.txt` 校验通过。
+- 原生 `arm64` 与 Rosetta `x86_64` 的 `--diagnose` 均通过，实机正确识别当前 `keepAwake` 状态、`99%` / `即将充满` / `约 9 分钟充满` 及实时阻止睡眠进程列表。
+- 通过 SwiftUI 离屏渲染对浅色模式、深色模式、部分异常/修复态、正常睡眠态与菜单栏弹窗（浅/深色）进行了逐项目视检查，修正了自定义主/次按钮对比度、卡片密度、电池时间截断与弹窗底部按钮配色。
+- Spotlight 查询 `mdfind -onlyin /Applications 'kMDItemFSName == "Power Management.app"'` 返回 `/Applications/Power Management.app`，实机启动正常。
+
+验证边界：免密助手安装、切换与卸载流程在隔离沙箱中完整验证，但未在本机主动写入 `/etc/sudoers.d/` 或关闭用户当前活跃的防睡眠服务（需由用户在已启动的 App 中完成一次系统授权以启用本机免密切换）。未在独立 Intel Mac、桌面 Mac 实机或 macOS 13 设备上测试。
+
 ## 1.1.0 — 2026-10-19（Asia/Shanghai）
 
 环境：Apple Silicon Mac，macOS 26.6。

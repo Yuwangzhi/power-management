@@ -4,32 +4,49 @@ set -euo pipefail
 BASE_DIR="${0:A:h}"
 BUILD_DIR="$BASE_DIR/.build"
 APP="$BUILD_DIR/Power Management.app"
-VERSION="$(/bin/cat "$BASE_DIR/VERSION")"
+VERSION="$(/bin/cat "$BASE_DIR/VERSION" | /usr/bin/tr -d '[:space:]')"
 ARCH="$(/usr/bin/uname -m)"
 if [[ "${1:-}" == "--universal" ]]; then
   ARCH="universal"
 fi
 /bin/mkdir -p "$BUILD_DIR" "$APP/Contents/MacOS" "$APP/Contents/Resources/Scripts"
 
+SWIFT_SOURCES=(
+  "$BASE_DIR/Sources/PowerCore.swift"
+  "$BASE_DIR/Sources/PowerModel.swift"
+  "$BASE_DIR/Sources/Theme.swift"
+  "$BASE_DIR/Sources/DashboardView.swift"
+  "$BASE_DIR/Sources/MenuBarPopoverView.swift"
+  "$BASE_DIR/Sources/PowerManagementApp.swift"
+)
+
+SWIFT_FRAMEWORKS=(
+  -framework AppKit
+  -framework SwiftUI
+  -framework IOKit
+  -framework ServiceManagement
+  -framework UniformTypeIdentifiers
+)
+
 if [[ "$ARCH" == "universal" ]]; then
   for target_arch in arm64 x86_64; do
     /usr/bin/xcrun swiftc -O -swift-version 5 -target "$target_arch-apple-macos13.0" \
-      -module-cache-path "$BUILD_DIR/ModuleCache" -framework AppKit -framework SwiftUI \
-      "$BASE_DIR/Sources/PowerCore.swift" "$BASE_DIR/Sources/PowerManagement.swift" \
+      -module-cache-path "$BUILD_DIR/ModuleCache" "${SWIFT_FRAMEWORKS[@]}" \
+      "${SWIFT_SOURCES[@]}" \
       -o "$BUILD_DIR/PowerManagement-$target_arch"
   done
   /usr/bin/lipo -create "$BUILD_DIR/PowerManagement-arm64" "$BUILD_DIR/PowerManagement-x86_64" -output "$APP/Contents/MacOS/PowerManagement"
 else
   /usr/bin/xcrun swiftc -O -swift-version 5 -target "$ARCH-apple-macos13.0" \
-    -module-cache-path "$BUILD_DIR/ModuleCache" -framework AppKit -framework SwiftUI \
-    "$BASE_DIR/Sources/PowerCore.swift" "$BASE_DIR/Sources/PowerManagement.swift" \
+    -module-cache-path "$BUILD_DIR/ModuleCache" "${SWIFT_FRAMEWORKS[@]}" \
+    "${SWIFT_SOURCES[@]}" \
     -o "$APP/Contents/MacOS/PowerManagement"
 fi
 
 /bin/cp "$BASE_DIR/Resources/Info.plist" "$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
 /usr/bin/plutil -lint "$APP/Contents/Info.plist"
-for script in install.sh restore-default-sleep.sh codex-power-keepawake.sh power-settings.sh screensaver-settings.sh com.yuwangzhi.codex-power-keepawake.plist; do
+for script in install.sh restore-default-sleep.sh codex-power-keepawake.sh power-settings.sh screensaver-settings.sh power-management-helper.sh setup-passwordless.sh com.yuwangzhi.codex-power-keepawake.plist VERSION; do
   /bin/cp "$BASE_DIR/$script" "$APP/Contents/Resources/Scripts/$script"
 done
 /bin/chmod 755 "$APP/Contents/Resources/Scripts/"*.sh

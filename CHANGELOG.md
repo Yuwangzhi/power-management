@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0.0 — 2026-12-12
+
+- **免密切换（一次授权，后续零弹窗）**：新增 `setup-passwordless.sh` 与 `power-management-helper.sh`，经一次性 macOS 管理员授权后，在 `/Library/PrivilegedHelperTools/com.yuwangzhi.power-management/` 安装 root 只读脚本副本，并写入经 `visudo -cf` 校验的最小权限 `/etc/sudoers.d/com-yuwangzhi-power-management`（仅放行 `enable`、`disable`、`check`、`uninstall-helper`），不保存任何系统密码；支持界面内一键启用、更新与彻底停用，规则缺失时自动回退至系统授权弹窗。
+- **全面重构 macOS 界面与视觉美学**：采用统一透明标题栏、深浅色自适应主题、高辨识度渐变主操作按钮、4 格实时状态卡片（动态电池电量图标与进度条、后台守护健康度、屏保同步状态）、远程保活特性标签（WoL / TCP 保活 / 终端防睡眠 / Power Nap / 低电量模式）、阻止睡眠进程提示与自动淡出反馈条；部分异常状态时明确列出具体不一致项。
+- **交互式菜单栏弹窗与动态图标**：菜单栏图标随实时模式动态变化；左键点击打开紧凑控制中心风格弹窗，可不打开主窗口直接一键免密切换；右键提供原生快捷菜单。
+- **系统集成与逻辑缺陷修复**：
+  - 修复桌面 Mac（无 `Battery Power` 配置段）误判为 `unavailable` 且执行 `pmset -b` 失败的问题。
+  - 修复 macOS 优化电池充电（`AC attached; not charging`）与 `finishing charge` 状态解析为「电池状态未知」的问题，并新增剩余充放电时长展示。
+  - 修复定时刷新每 15 秒禁用操作按钮导致界面闪烁及竞态丢点击的问题，引入刷新代际号隔离并发状态。
+  - 接入 `IOKit.ps` 电源变化监听与窗口激活 / 屏幕唤醒监听，插拔充电器即时更新。
+  - 优化后台守护脚本 `codex-power-keepawake.sh`，仅在检测到 `pmset` 漂移时写入，消除每日数千次冗余磁盘写入。
+  - 新增「登录 macOS 时自动启动」（`SMAppService.mainApp`）、诊断报告导出、完整应用菜单快捷键（`⌘1`、`⌘2`、`⌘R`、`⌘W`、`⌘M`、`⌘0`、`⌘⇧C`）。
+  - 修复 `CFPreferencesSynchronize` 首 host 失败提前中断的问题，支持数值字符串容错并显式关闭子进程管道句柄。
+
 ## 1.1.0 — 2026-10-19
 
 - 开启防睡眠时，同时将当前桌面用户的自动屏保设为“永不”；后台服务每 15 秒维护该设置。

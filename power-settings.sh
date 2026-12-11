@@ -46,7 +46,9 @@ restore_power_settings() {
     # Compatibility for legacy installs, which did not save a snapshot.
     /usr/bin/pmset -a disablesleep 0
     /usr/bin/pmset -c displaysleep 10 sleep 1 disksleep 10
-    /usr/bin/pmset -b displaysleep 5 sleep 1 disksleep 10
+    if /usr/bin/pmset -g custom | /usr/bin/grep -q '^Battery Power:'; then
+      /usr/bin/pmset -b displaysleep 5 sleep 1 disksleep 10
+    fi
     print "Restored legacy normal sleep defaults."
   fi
 }

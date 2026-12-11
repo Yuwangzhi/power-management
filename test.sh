@@ -10,11 +10,11 @@ done
   "$BASE_DIR/Sources/PowerCore.swift" "$BASE_DIR/Tests/PowerCoreTests.swift" -o "$BASE_DIR/.build/PowerCoreTests"
 "$BASE_DIR/.build/PowerCoreTests"
 /usr/bin/python3 "$BASE_DIR/Tests/test_power_scripts.py"
-for script in install.sh restore-default-sleep.sh; do
+for script in install.sh restore-default-sleep.sh setup-passwordless.sh power-management-helper.sh; do
   if /bin/zsh "$BASE_DIR/$script" > "$BASE_DIR/.build/root-guard.log" 2>&1; then
     print -u2 "$script unexpectedly accepted an unprivileged invocation"
     exit 1
   fi
-  /usr/bin/grep -q 'Run with sudo' "$BASE_DIR/.build/root-guard.log"
+  /usr/bin/grep -qE 'Run with sudo|must run as root' "$BASE_DIR/.build/root-guard.log"
 done
-print "Script syntax, plists and privilege guards passed. No system power settings were changed."
+print "Script syntax, plists, PowerCore, sandboxed scripts, and privilege guards passed. No system power settings were changed."
